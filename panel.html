@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ aktif_uye.apartmanadi }}</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 14px; color: #1e293b; }
+        .header { background: linear-gradient(135deg, #1e3a5f, #2b5282); color: white; padding: 18px; border-radius: 12px; margin-bottom: 12px; border-bottom: 4px solid #d97706; }
+        .nav-links { float: right; font-size: 13px; }
+        .nav-links a { color: #fde68a; text-decoration: none; font-weight: bold; margin-left: 10px; }
+        .daire-tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; padding-bottom: 4px; }
+        .daire-tab { background: white; color: #1e3a5f; padding: 8px 14px; border-radius: 20px; text-decoration: none; font-size: 13px; font-weight: bold; border: 1px solid #cbd5e1; white-space: nowrap; }
+        .daire-tab.active { background: #1e3a5f; color: white; border-color: #1e3a5f; }
+        .box { background: white; padding: 16px; border-radius: 12px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .box h3 { margin-top: 0; font-size: 16px; color: #1e3a5f; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+        .bakiye { font-size: 26px; font-weight: bold; color: {{ '#dc2626' if kalan_borc > 0 else '#16a34a' }}; margin: 6px 0; }
+        .iban-box { background: #eff6ff; border: 1px dashed #3b82f6; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 13px; }
+        .btn-copy { background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; cursor: pointer; margin-top: 6px; }
+        .kasa-grid { display: flex; gap: 8px; text-align: center; }
+        .kasa-item { flex: 1; background: #f8fafc; padding: 10px 6px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .kasa-item small { display: block; color: #64748b; font-size: 11px; }
+        .kasa-item strong { font-size: 13.5px; color: #0f172a; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th, td { padding: 8px 5px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+        .num { text-align: right; font-weight: bold; }
+        .borc { color: #dc2626; }
+        .odendi { color: #16a34a; }
+        .karar { background: #f8fafc; padding: 10px; border-left: 3px solid #1e3a5f; margin-bottom: 8px; border-radius: 4px; }
+        .msg-ok { background: #dcfce7; color: #166534; padding: 10px; border-radius: 8px; margin-bottom: 12px; font-size: 13px; text-align: center; }
+    </style>
+</head>
+<body>
+    {% if mesaj %}<div class="msg-ok">{{ mesaj }}</div>{% endif %}
+
+    <div class="header">
+        <div class="nav-links">
+            <a href="/sifre-degistir">Şifre</a>
+            <a href="/cikis">Çıkış</a>
+        </div>
+        <div style="font-size: 18px; font-weight: bold;">{{ aktif_uye.apartmanadi }}</div>
+        <div style="font-size: 13px; margin-top: 4px; color: #dbeafe;">
+            {{ aktif_uye.adsoyad }} • {{ aktif_uye.blokadi + ' - ' if aktif_uye.blokadi else '' }}Daire: {{ aktif_uye.daireno }}
+        </div>
+    </div>
+
+    {% if tum_daireler|length > 1 %}
+    <div class="daire-tabs">
+        {% for d in tum_daireler %}
+        <a href="/panel?daire_id={{ d.daireid }}" class="daire-tab {{ 'active' if d.daireid == aktif_uye.daireid else '' }}">
+            {{ d.apartmanadi }} ({{ d.blokadi + '-' if d.blokadi else '' }}{{ d.daireno }})
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="box">
+        <div style="font-size: 13px; color: #64748b;">Güncel Kalan Aidat / Gider Borcunuz</div>
+        <div class="bakiye">{{ "%.2f"|format(kalan_borc) }} TL</div>
+
+        {% if aktif_uye.iban %}
+        <div class="iban-box">
+            <strong>Ödeme Hesabı:</strong> {{ aktif_uye.bankaadi }} - {{ aktif_uye.hesapsahibi }}<br>
+            <span id="ibanText" style="font-family: monospace; font-size: 13.5px;">{{ aktif_uye.iban }}</span><br>
+            <button type="button" class="btn-copy" onclick="ibanKopyala()">IBAN Numarasını Kopyala</button>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="box">
+        <h3>Apartman Kasa Özeti (Şeffaf Yönetim)</h3>
+        <div class="kasa-grid">
+            <div class="kasa-item"><small>Toplam Gelir</small><strong style="color:#16a34a;">{{ "%.2f"|format(kasa.gelir) }} TL</strong></div>
+            <div class="kasa-item"><small>Toplam Gider</small><strong style="color:#dc2626;">{{ "%.2f"|format(kasa.gider) }} TL</strong></div>
+            <div class="kasa-item"><small>Net Kasa</small><strong>{{ "%.2f"|format(kasa.gelir - kasa.gider) }} TL</strong></div>
+        </div>
+    </div>
+
+    <div class="box">
+        <h3>Daire Borç ve Ödeme Dökümünüz</h3>
+        <table>
+            <tr><th>Dönem</th><th>Açıklama</th><th class="num">Tutar</th><th class="num">Kalan</th></tr>
+            {% for b in borclar %}
+            {% set kalan = b.tutar - b.odenentutar %}
+            <tr>
+                <td>{{ b.donemyil }}/{{ "%02d"|format(b.donemay) }}</td>
+                <td>{{ b.borcturu }}</td>
+                <td class="num">{{ "%.2f"|format(b.tutar) }}</td>
+                <td class="num {{ 'borc' if kalan > 0 else 'odendi' }}">{{ "%.2f"|format(kalan) }} TL</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <div class="box">
+        <h3>Son Apartman Giderleri</h3>
+        <table>
+            <tr><th>Tarih</th><th>Gider Türü / Açıklama</th><th class="num">Tutar</th></tr>
+            {% for g in giderler %}
+            <tr>
+                <td>{{ g.tarih }}</td>
+                <td><strong>{{ g.kategori }}</strong><br><small style="color:#64748b;">{{ g.aciklama }}</small></td>
+                <td class="num borc">{{ "%.2f"|format(g.tutar) }} TL</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    {% if kararlar %}
+    <div class="box">
+        <h3>Yönetim Kararları ve Duyurular</h3>
+        {% for k in kararlar %}
+        <div class="karar">
+            <strong>{{ k.karartarihi }} - {{ k.konu }}</strong>
+            <div style="font-size: 13px; margin-top: 4px; color: #334155;">{{ k.kararmetni }}</div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <script>
+    function ibanKopyala() {
+        var iban = document.getElementById("ibanText").innerText.replace(/\s+/g, '');
+        navigator.clipboard.writeText(iban).then(function() {
+            alert("IBAN numarası panoya kopyalandı: " + iban);
+        });
+    }
+    </script>
+</body>
+</html>
