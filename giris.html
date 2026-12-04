@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apartman Pro - Mobil Giriş</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #1e3a5f; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .card { background: white; padding: 28px; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.25); width: 90%; max-width: 360px; }
+        h2 { text-align: center; color: #1e3a5f; margin-bottom: 6px; }
+        p.sub { text-align: center; color: #64748b; font-size: 13px; margin-top: 0; margin-bottom: 20px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 13px; background: #1e3a5f; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 12px; }
+        .err { color: #dc2626; background: #fef2f2; padding: 8px; border-radius: 6px; text-align: center; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>APARTMAN PRO</h2>
+        <p class="sub">Sakin Bilgi ve Aidat Takip Sistemi</p>
+        {% if hata %}<p class="err">{{ hata }}</p>{% endif %}
+        <form method="POST">
+            <input type="tel" name="telefon" placeholder="Kayıtlı Telefon Numaranız" required>
+            <input type="password" name="sifre" placeholder="Şifreniz (İlk giriş: 1234)" required>
+            <button type="submit">Giriş Yap</button>
+        </form>
+    </div>
+</body>
+</html>
